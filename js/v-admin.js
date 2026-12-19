@@ -110,7 +110,9 @@
     const noP = h('input', { type: 'text', placeholder: 'Nomor pesanan di SIPLah' }), tglP = h('input', { type: 'date', max: UI.hariIni() }), noB = h('input', { type: 'text', placeholder: 'Nomor BAST di SIPLah' }), tglB = h('input', { type: 'date', max: UI.hariIni() }), noI = h('input', { type: 'text', placeholder: 'Nomor invoice (opsional)' }), tglI = h('input', { type: 'date' });
     const rekan = h('select'), sumber = UI.pilih(B.sumber.map(s => ({ v: s.id, t: s.nama })), B.sumber[0].id), ket = h('input', { type: 'text', placeholder: 'Mis. hibah, dana komite' });
     const ketF = field('Keterangan sumber lain', ket, null, 'hidden'), lamp = h('input', { type: 'file', accept: '.pdf,image/*' });
-    const baris = h('div'), totalEl = h('b', { text: rp(0) }), pesan = h('div', { class: 'err', role: 'alert' });
+    const baris = h('div'), totalEl = h('b', { text: rp(0) }), pesan = h('div', { class: 'err', role: 'alert' }), subDaftar = h('p', { class: 's' });
+    const setSub = () => { subDaftar.textContent = st.jenis === 'barang' ? 'Pilih dari master barang. Barang baru? Tambahkan dulu di Master data.' : 'Setiap unit mendapat kode aset otomatis. Nomor seri dan kondisi per unit boleh diisi sekarang atau nanti.'; };
+    setSub();
     function isiRekan(pilihId) { mount(rekan, [h('option', { value: '', text: '— pilih rekanan —' })].concat(B.rekanan.map(r => h('option', { value: r.id, text: r.nama, selected: r.id === pilihId })))); }
     isiRekan('');
     const cekSumber = () => { const s = B.sumber.filter(x => x.id === sumber.value)[0]; ketF.classList.toggle('hidden', !(s && s.nama === 'Sumber Lain')); };
@@ -118,24 +120,38 @@
     const barangOpsi = () => [{ v: '', t: '— pilih barang —' }].concat(B.barang.map(b => ({ v: b.kode, t: b.nama + (b.merk ? ' (' + b.merk + ')' : '') + ' · ' + b.satuan })));
     const katModal = () => B.kategori.filter(k => k.jenis === 'modal').map(k => ({ v: k.id, t: k.nama }));
     const lokOpsi = () => [{ v: '', t: '— lokasi (opsional) —' }].concat(B.lokasi.map(l => ({ v: l.id, t: l.nama })));
-    function tambahBaris() { st.items.push({ kode: '', nama: '', merk: '', kategori_id: katModal()[0] && katModal()[0].v, jumlah: 1, harga: 0, lokasi_id: '' }); gambarBaris(); }
+    function tambahBaris() { st.items.push({ kode: '', nama: '', merk: '', kategori_id: katModal()[0] && katModal()[0].v, jumlah: 1, harga: 0, lokasi_id: '', units: [{ nomor_seri: '', kondisi: 'Baik' }] }); gambarBaris(); }
+    const MAKS_UNIT = 60;
+    /** Baris isian nomor seri + kondisi per unit; jumlah baris mengikuti jumlah unit. */
+    function gambarUnit(it) {
+      const n = Math.max(0, Math.min(parseInt(it.jumlah, 10) || 0, MAKS_UNIT));
+      while (it.units.length < n) it.units.push({ nomor_seri: '', kondisi: 'Baik' });
+      it.units.length = Math.max(n, 0);
+      if (parseInt(it.jumlah, 10) > MAKS_UNIT) return mount(it.unitBox, h('p', { class: 'sm mut', text: 'Lebih dari ' + MAKS_UNIT + ' unit: nomor seri dilengkapi nanti lewat menu Aset modal.' }));
+      mount(it.unitBox, it.units.map((u, i) => h('div', { class: 'grid2', style: 'grid-template-columns:70px 1fr 190px;gap:0 10px;align-items:end' },
+        h('div', { class: 'b', style: 'padding:12px 0', text: 'Unit ' + (i + 1) }),
+        field('Nomor seri', h('input', { type: 'text', value: u.nomor_seri, placeholder: 'Opsional, lihat stiker pada barang', 'aria-label': 'Nomor seri unit ' + (i + 1), oninput: e => { u.nomor_seri = e.target.value; } })),
+        field('Kondisi', UI.pilih(['Baik', 'Rusak Ringan', 'Rusak Berat'].map(x => ({ v: x, t: x })), u.kondisi, { 'aria-label': 'Kondisi unit ' + (i + 1), onchange: e => { u.kondisi = e.target.value; } })))));
+    }
     function hitung() { totalEl.textContent = rp(st.items.reduce((t, i) => t + (Number(i.jumlah) || 0) * (Number(i.harga) || 0), 0)); }
     function gambarBaris() {
       mount(baris, st.items.map((it, n) => {
-        const num = (k, ph, min) => h('input', { type: 'number', min: min, step: 1, value: it[k], placeholder: ph, oninput: e => { it[k] = e.target.value; hitung(); sub.textContent = rp((Number(it.jumlah) || 0) * (Number(it.harga) || 0)); } });
+        const num = (k, ph, min) => h('input', { type: 'number', min: min, step: 1, value: it[k], placeholder: ph, oninput: e => { it[k] = e.target.value; hitung(); sub.textContent = rp((Number(it.jumlah) || 0) * (Number(it.harga) || 0)); if (k === 'jumlah' && it.unitBox) gambarUnit(it); } });
         const sub = h('div', { class: 'b', style: 'padding:12px 0', text: rp((Number(it.jumlah) || 0) * (Number(it.harga) || 0)) });
         const hapus = h('button', { class: 'ib', type: 'button', 'aria-label': 'Hapus baris', onclick: () => { st.items.splice(n, 1); gambarBaris(); hitung(); } }, icon('x', 18));
+        if (st.jenis === 'modal') { it.unitBox = h('div'); gambarUnit(it); }
         if (st.jenis === 'barang') return h('div', { class: 'card', style: 'margin-bottom:10px;padding:14px' }, h('div', { class: 'grid3' }, field('Barang', UI.pilih(barangOpsi(), it.kode, { onchange: e => { it.kode = e.target.value; } })), field('Jumlah', num('jumlah', '0', 1)), field('Harga satuan (Rp)', num('harga', '0', 0))), h('div', { class: 'row' }, h('span', { class: 'mut', text: 'Subtotal' }), sub, h('span', { class: 'sp' }), hapus));
         return h('div', { class: 'card', style: 'margin-bottom:10px;padding:14px' }, h('div', { class: 'grid3' }, field('Nama aset', h('input', { type: 'text', value: it.nama, placeholder: 'Mis. Laptop', oninput: e => { it.nama = e.target.value; } })), field('Merek/tipe', h('input', { type: 'text', value: it.merk, oninput: e => { it.merk = e.target.value; } })), field('Kategori', UI.pilih(katModal(), it.kategori_id, { onchange: e => { it.kategori_id = e.target.value; } }))),
-          h('div', { class: 'grid3' }, field('Jumlah unit', num('jumlah', '1', 1)), field('Harga satuan (Rp)', num('harga', '0', 0)), field('Lokasi penempatan', UI.pilih(lokOpsi(), it.lokasi_id, { onchange: e => { it.lokasi_id = e.target.value; } }))), h('div', { class: 'row' }, h('span', { class: 'mut', text: 'Subtotal' }), sub, h('span', { class: 'sp' }), hapus));
+          h('div', { class: 'grid3' }, field('Jumlah unit', num('jumlah', '1', 1)), field('Harga satuan (Rp)', num('harga', '0', 0)), field('Lokasi penempatan', UI.pilih(lokOpsi(), it.lokasi_id, { onchange: e => { it.lokasi_id = e.target.value; } }))),
+          h('details', { open: true, style: 'margin:4px 0 12px' }, h('summary', { class: 'b', style: 'cursor:pointer;margin-bottom:8px', text: 'Nomor seri dan kondisi per unit (opsional)' }), it.unitBox), h('div', { class: 'row' }, h('span', { class: 'mut', text: 'Subtotal' }), sub, h('span', { class: 'sp' }), hapus));
       }));
     }
-    const radio = (v, t) => h('label', { class: 'chip' + (st.jenis === v ? ' on' : ''), style: 'cursor:pointer' }, h('input', { type: 'radio', name: 'jns', value: v, checked: st.jenis === v, style: 'position:absolute;opacity:0', onchange: () => { st.jenis = v; st.items = []; mount(jenisBox, radio('barang', 'Belanja Barang (habis pakai)'), radio('modal', 'Belanja Modal (aset awet)')); gambarBaris(); tambahBaris(); hitung(); } }), t);
+    const radio = (v, t) => h('label', { class: 'chip' + (st.jenis === v ? ' on' : ''), style: 'cursor:pointer' }, h('input', { type: 'radio', name: 'jns', value: v, checked: st.jenis === v, style: 'position:absolute;opacity:0', onchange: () => { st.jenis = v; setSub(); st.items = []; mount(jenisBox, radio('barang', 'Belanja Barang (habis pakai)'), radio('modal', 'Belanja Modal (aset awet)')); gambarBaris(); tambahBaris(); hitung(); } }), t);
     const jenisBox = h('div', { class: 'chips' }, radio('barang', 'Belanja Barang (habis pakai)'), radio('modal', 'Belanja Modal (aset awet)'));
     async function simpan(abaikan) {
       pesan.textContent = '';
       const d = { no_pesanan: noP.value, tgl_pesanan: tglP.value, no_bast: noB.value, tgl_bast: tglB.value, no_invoice: noI.value, tgl_invoice: tglI.value, rekanan_id: rekan.value, jenis: st.jenis, sumber_dana_id: sumber.value, ket_sumber: ket.value, abaikan: !!abaikan,
-        items: st.items.map(i => st.jenis === 'barang' ? { kode: i.kode, jumlah: Number(i.jumlah), harga: Number(i.harga) } : { nama: i.nama, merk: i.merk, kategori_id: i.kategori_id, jumlah: Number(i.jumlah), harga: Number(i.harga), lokasi_id: i.lokasi_id }) };
+        items: st.items.map(i => st.jenis === 'barang' ? { kode: i.kode, jumlah: Number(i.jumlah), harga: Number(i.harga) } : { nama: i.nama, merk: i.merk, kategori_id: i.kategori_id, jumlah: Number(i.jumlah), harga: Number(i.harga), lokasi_id: i.lokasi_id, units: (i.units || []).map(u => ({ nomor_seri: u.nomor_seri, kondisi: u.kondisi })) }) };
       if (lamp.files[0]) d.lampiran = await UI.bacaBerkas(lamp.files[0], 5e6);
       try {
         const r = await Api.call('penerimaanSimpan', d);
@@ -153,7 +169,7 @@
         h('div', { class: 'grid3' }, field('Rekanan (penyedia)', rekan, null), field('Sumber dana', sumber), ketF),
         h('div', { class: 'row', style: 'margin-bottom:14px' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => UI.modal('Tambah rekanan', (() => { const n = h('input', { type: 'text' }); const w = h('div', null, field('Nama penyedia/toko (sesuai SIPLah)', n)); w._n = n; return w; })(), { aksi: tutup => [h('button', { class: 'btn ghost', onclick: tutup }, 'Batal'), UI.tombolAksi('Simpan', 'primary', async () => { const el = document.querySelector('.modal input[type=text]'); const r = await Api.call('masterSimpan', { tabel: 'Master_Rekanan', baris: { nama: el.value } }); B.rekanan.push({ id: r.id, nama: el.value }); isiRekan(r.id); tutup(); App.segarkan(); toast('Rekanan ditambahkan.'); })] }) }, icon('plus', 16), 'Tambah rekanan')),
         field('Upload Bukti Penerimaan Barang (opsional, PDF atau foto)', lamp)),
-      h('div', { class: 'card' }, h('h3', { text: 'Daftar barang' }), h('p', { class: 's', text: st.jenis === 'barang' ? 'Pilih dari master barang. Barang baru? Tambahkan dulu di Master data.' : 'Setiap unit akan mendapat kode aset otomatis.' }), baris,
+      h('div', { class: 'card' }, h('h3', { text: 'Daftar barang' }), subDaftar, baris,
         h('button', { class: 'btn ghost', type: 'button', onclick: () => { tambahBaris(); } }, icon('plus', 18), 'Tambah baris'), h('div', { class: 'row', style: 'margin-top:14px;border-top:1px solid var(--line);padding-top:12px' }, h('span', { class: 'sp' }), h('span', { class: 'mut', text: 'Total ' }), totalEl)),
       pesan, h('div', { class: 'row', style: 'margin-top:16px;justify-content:flex-end' }, h('a', { class: 'btn ghost', href: '#/penerimaan' }, 'Batal'), UI.tombolAksi('Simpan penerimaan', 'primary', () => simpan(false))));
     tambahBaris(); hitung();
