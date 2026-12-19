@@ -97,8 +97,9 @@
     const box = h('div', { class: 'card' });
     function gambar(d) {
       if (!d) return mount(box, UI.skeleton(5, 48));
-      mount(box, d.penerimaan.length ? UI.tabel(['Tgl BAST', 'No. Pesanan SIPLah', 'No. BAST', 'Rekanan', 'Jenis', 'Sumber dana', 'Barang', 'Total'], d.penerimaan.map(p => [tgl(p.tgl_bast), p.no_pesanan, p.no_bast, p.rekanan, pill(p.jenis === 'modal' ? 'Modal' : 'Barang', 'ne'), p.sumber + (p.ket_sumber ? ' (' + p.ket_sumber + ')' : ''),
-        p.items.map(i => i.nama + ' ×' + i.jumlah).join(', '), h('b', { text: rp(p.total) })]), { kanan: [7] }) : UI.kosong('Belum ada penerimaan', 'Catat pesanan SIPLah yang sudah diterima sekolah.', App.bolehTulis() ? h('a', { class: 'btn gold', href: '#/penerimaan/baru' }, 'Catat penerimaan') : null));
+      const dua = (no, t) => no ? h('div', null, h('b', { text: no }), t ? h('div', { class: 'sm mut', text: tgl(t) }) : null) : h('span', { class: 'mut', text: '-' });
+      mount(box, d.penerimaan.length ? UI.tabel(['Pesanan SIPLah', 'BAST', 'Invoice', 'Rekanan', 'Jenis', 'Sumber dana', 'Barang', 'Total', 'Bukti'], d.penerimaan.map(p => [dua(p.no_pesanan, p.tgl_pesanan), dua(p.no_bast, p.tgl_bast), dua(p.no_invoice, p.tgl_invoice), p.rekanan, pill(p.jenis === 'modal' ? 'Modal' : 'Barang', 'ne'), p.sumber + (p.ket_sumber ? ' (' + p.ket_sumber + ')' : ''),
+        p.items.map(i => i.nama + ' ×' + i.jumlah).join(', '), h('b', { text: rp(p.total) }), p.lampiran_url ? h('a', { href: p.lampiran_url, target: '_blank', rel: 'noopener', text: 'Lihat' }) : h('span', { class: 'mut', text: '-' })]), { kanan: [7] }) : UI.kosong('Belum ada penerimaan', 'Catat pesanan SIPLah yang sudah diterima sekolah.', App.bolehTulis() ? h('a', { class: 'btn gold', href: '#/penerimaan/baru' }, 'Catat penerimaan') : null));
     }
     mount(root, judul('Penerimaan dari SIPLah', 'Catatan barang dan aset yang sudah diterima, merujuk pesanan dan BAST SIPLah.'), box);
     Api.swr('penerimaan', 'penerimaanList', {}, d => gambar(d), { ttl: 30000 }).catch(e => toast(e.message, 'bad')); if (!Api.peek('penerimaan')) gambar(null);
@@ -106,7 +107,7 @@
 
   function formPenerimaan(root) {
     const B = App.boot, st = { jenis: 'barang', items: [] };
-    const noP = h('input', { type: 'text', placeholder: 'Nomor pesanan di SIPLah' }), noB = h('input', { type: 'text', placeholder: 'Nomor BAST di SIPLah' }), tglB = h('input', { type: 'date', max: UI.hariIni() });
+    const noP = h('input', { type: 'text', placeholder: 'Nomor pesanan di SIPLah' }), tglP = h('input', { type: 'date', max: UI.hariIni() }), noB = h('input', { type: 'text', placeholder: 'Nomor BAST di SIPLah' }), tglB = h('input', { type: 'date', max: UI.hariIni() }), noI = h('input', { type: 'text', placeholder: 'Nomor invoice (opsional)' }), tglI = h('input', { type: 'date' });
     const rekan = h('select'), sumber = UI.pilih(B.sumber.map(s => ({ v: s.id, t: s.nama })), B.sumber[0].id), ket = h('input', { type: 'text', placeholder: 'Mis. hibah, dana komite' });
     const ketF = field('Keterangan sumber lain', ket, null, 'hidden'), lamp = h('input', { type: 'file', accept: '.pdf,image/*' });
     const baris = h('div'), totalEl = h('b', { text: rp(0) }), pesan = h('div', { class: 'err', role: 'alert' });
@@ -133,7 +134,7 @@
     const jenisBox = h('div', { class: 'chips' }, radio('barang', 'Belanja Barang (habis pakai)'), radio('modal', 'Belanja Modal (aset awet)'));
     async function simpan(abaikan) {
       pesan.textContent = '';
-      const d = { no_pesanan: noP.value, no_bast: noB.value, tgl_bast: tglB.value, rekanan_id: rekan.value, jenis: st.jenis, sumber_dana_id: sumber.value, ket_sumber: ket.value, abaikan: !!abaikan,
+      const d = { no_pesanan: noP.value, tgl_pesanan: tglP.value, no_bast: noB.value, tgl_bast: tglB.value, no_invoice: noI.value, tgl_invoice: tglI.value, rekanan_id: rekan.value, jenis: st.jenis, sumber_dana_id: sumber.value, ket_sumber: ket.value, abaikan: !!abaikan,
         items: st.items.map(i => st.jenis === 'barang' ? { kode: i.kode, jumlah: Number(i.jumlah), harga: Number(i.harga) } : { nama: i.nama, merk: i.merk, kategori_id: i.kategori_id, jumlah: Number(i.jumlah), harga: Number(i.harga), lokasi_id: i.lokasi_id }) };
       if (lamp.files[0]) d.lampiran = await UI.bacaBerkas(lamp.files[0], 5e6);
       try {
@@ -145,11 +146,13 @@
       }
     }
     mount(root, h('div', { class: 'head' }, h('div', null, h('p', { class: 'mut sm' }, h('a', { href: '#/penerimaan', text: 'Penerimaan SIPLah' }), ' › Tambah'), h('h1', { text: 'Catat penerimaan dari SIPLah' }))),
-      h('div', { class: 'card', style: 'margin-bottom:14px' }, h('h3', { text: 'Data pesanan SIPLah' }), h('p', { class: 's', text: 'Isi sekali per pesanan, sesuai dokumen di SIPLah.' }), jenisBox,
-        h('div', { class: 'grid3' }, field('No. pesanan SIPLah', noP), field('No. BAST SIPLah', noB), field('Tanggal BAST', tglB)),
+      h('div', { class: 'card', style: 'margin-bottom:14px' }, h('h3', { text: 'Data pesanan SIPLah' }), h('p', { class: 's', text: 'Isi sekali per pesanan, sesuai dokumen di SIPLah: pesanan, BAST, dan invoice beserta tanggalnya.' }), jenisBox,
+        h('div', { class: 'grid2' }, field('Nomor pesanan SIPLah', noP), field('Tanggal pesanan', tglP)),
+        h('div', { class: 'grid2' }, field('Nomor BAST SIPLah', noB), field('Tanggal BAST', tglB, 'Tanggal ini menjadi tanggal barang diterima.')),
+        h('div', { class: 'grid2' }, field('Nomor invoice', noI, 'Opsional. Bila diisi, tanggal invoice juga harus diisi.'), field('Tanggal invoice', tglI)),
         h('div', { class: 'grid3' }, field('Rekanan (penyedia)', rekan, null), field('Sumber dana', sumber), ketF),
         h('div', { class: 'row', style: 'margin-bottom:14px' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => UI.modal('Tambah rekanan', (() => { const n = h('input', { type: 'text' }); const w = h('div', null, field('Nama penyedia/toko (sesuai SIPLah)', n)); w._n = n; return w; })(), { aksi: tutup => [h('button', { class: 'btn ghost', onclick: tutup }, 'Batal'), UI.tombolAksi('Simpan', 'primary', async () => { const el = document.querySelector('.modal input[type=text]'); const r = await Api.call('masterSimpan', { tabel: 'Master_Rekanan', baris: { nama: el.value } }); B.rekanan.push({ id: r.id, nama: el.value }); isiRekan(r.id); tutup(); App.segarkan(); toast('Rekanan ditambahkan.'); })] }) }, icon('plus', 16), 'Tambah rekanan')),
-        field('Lampiran BAST (opsional, PDF atau foto)', lamp)),
+        field('Upload Bukti Penerimaan Barang (opsional, PDF atau foto)', lamp)),
       h('div', { class: 'card' }, h('h3', { text: 'Daftar barang' }), h('p', { class: 's', text: st.jenis === 'barang' ? 'Pilih dari master barang. Barang baru? Tambahkan dulu di Master data.' : 'Setiap unit akan mendapat kode aset otomatis.' }), baris,
         h('button', { class: 'btn ghost', type: 'button', onclick: () => { tambahBaris(); } }, icon('plus', 18), 'Tambah baris'), h('div', { class: 'row', style: 'margin-top:14px;border-top:1px solid var(--line);padding-top:12px' }, h('span', { class: 'sp' }), h('span', { class: 'mut', text: 'Total ' }), totalEl)),
       pesan, h('div', { class: 'row', style: 'margin-top:16px;justify-content:flex-end' }, h('a', { class: 'btn ghost', href: '#/penerimaan' }, 'Batal'), UI.tombolAksi('Simpan penerimaan', 'primary', () => simpan(false))));

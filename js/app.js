@@ -38,7 +38,7 @@
   function tampilLogin() {
     const root = $('#root'), card = h('div', { class: 'auth-card' });
     function gambar() {
-      mount(card, h('img', { src: info.logo, alt: 'Logo sekolah' }), h('h1', { text: "SIAP D'Ten" }), h('p', { class: 'sub', text: info.nama }), form);
+      mount(card, h('img', { src: info.logo, alt: 'Logo sekolah' }), h('h1', { text: "SIAP D'Ten" }), h('p', { class: 'tagline', text: 'Sistem Inventaris Aset dan Persediaan' }), h('p', { class: 'sub', text: info.nama }), form, h('p', { class: 'powered', text: 'Powered by: raja emi © 2026' }));
     }
     const err = h('div', { class: 'banner bad', role: 'alert', hidden: true });
     const nip = h('input', { type: 'text', inputmode: 'text', autocomplete: 'username', placeholder: 'Masukkan NIP Anda', autocapitalize: 'off' });
