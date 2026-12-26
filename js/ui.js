@@ -147,5 +147,53 @@
     m.appendChild(btn); m.appendChild(list); return m;
   }
 
-  window.UI = { h, $, add, clear, mount, icon, rp, jt, ang, tgl, hariIni, BLN, BLN_PANJANG, debounce, pill, toast, modal, konfirmasi, skeleton, kosong, field, pilih, tabel, unduhB64, bacaBerkas, tombolAksi, menuUnduh, WARNA };
+  /* ---- Isian uang: menerima 24000 | 24.000 | 2041,67 | 2041.67 | 1.250.000,50 dan menampilkan hasil bacaannya ---- */
+  const NF = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+  const fmtAngka = n => NF.format(Number(n) || 0);
+  const rpD = n => 'Rp ' + fmtAngka(n);
+  /** Titik dengan tepat 3 digit di belakangnya (2.500; 1.250.000) dibaca titik ribuan; selain itu titik = desimal; koma selalu desimal. */
+  function parseUang(raw) {
+    const s = String(raw === null || raw === undefined ? '' : raw).replace(/\s+/g, '').replace(/^rp\.?/i, '');
+    if (s === '') return { kosong: true, ok: false, nilai: null };
+    const gagal = pesan => ({ ok: false, nilai: NaN, pesan: pesan || 'Angka tidak valid. Contoh: 24000 atau 2041,67' });
+    if (!/^[\d.,]+$/.test(s)) return gagal();
+    let bulat, pecah = '';
+    if (s.indexOf(',') > -1) {
+      const bag = s.split(',');
+      if (bag.length > 2) return gagal();
+      bulat = bag[0]; pecah = bag[1];
+      if (bulat.indexOf('.') > -1) { if (!/^\d{1,3}(\.\d{3})+$/.test(bulat)) return gagal(); bulat = bulat.replace(/\./g, ''); }
+      if (!/^\d+$/.test(bulat) || (pecah !== '' && !/^\d+$/.test(pecah))) return gagal();
+    } else if (s.indexOf('.') > -1) {
+      if (/^\d{1,3}(\.\d{3})+$/.test(s) && !/^0\./.test(s)) bulat = s.replace(/\./g, '');
+      else { const bag = s.split('.'); if (bag.length !== 2 || !/^\d+$/.test(bag[0]) || !/^\d+$/.test(bag[1])) return gagal(); bulat = bag[0]; pecah = bag[1]; }
+    } else bulat = s;
+    const n = Number(bulat + (pecah ? '.' + pecah : ''));
+    if (!isFinite(n) || n > 1e10) return gagal('Angka terlalu besar.');
+    return { ok: true, nilai: Math.round(n * 100) / 100, dibulatkan: pecah.length > 2 };
+  }
+  /** Mengembalikan {input, node, nilai, set(v)}. nilai: null = kosong, NaN = tidak valid, angka = valid. */
+  function uang(opt) {
+    opt = opt || {};
+    const inp = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: opt.placeholder || '0', 'aria-label': opt.label || 'Jumlah uang' }), pv = h('div', { class: 'uang-pv' });
+    const o = { input: inp, node: h('div', null, inp, pv), nilai: null };
+    function baca() {
+      const r = parseUang(inp.value);
+      o.nilai = r.kosong ? null : r.ok ? r.nilai : NaN;
+      pv.className = 'uang-pv' + (r.kosong || r.ok ? '' : ' bad');
+      pv.textContent = r.kosong ? '' : r.ok ? '= ' + rpD(r.nilai) + (r.dibulatkan ? ' (dibulatkan 2 desimal)' : '') : r.pesan;
+      if (opt.onchange) opt.onchange(o.nilai);
+    }
+    inp.addEventListener('input', baca);
+    inp.addEventListener('blur', () => { if (o.nilai !== null && !isNaN(o.nilai)) { inp.value = fmtAngka(o.nilai); baca(); } });
+    o.set = v => { inp.value = v === null || v === undefined || v === '' ? '' : fmtAngka(Number(v)); baca(); };
+    if (opt.value !== undefined && opt.value !== null && opt.value !== '') o.set(opt.value);
+    return o;
+  }
+  function fieldUang(label, ctl, hint) {
+    const id = 'u' + Math.random().toString(36).slice(2, 8); ctl.input.setAttribute('id', id);
+    return h('div', { class: 'field' }, h('label', { for: id, text: label }), ctl.node, hint ? h('small', { text: hint }) : null);
+  }
+
+  window.UI = { parseUang, uang, fieldUang, fmtAngka, rpD, h, $, add, clear, mount, icon, rp, jt, ang, tgl, hariIni, BLN, BLN_PANJANG, debounce, pill, toast, modal, konfirmasi, skeleton, kosong, field, pilih, tabel, unduhB64, bacaBerkas, tombolAksi, menuUnduh, WARNA };
 })();
