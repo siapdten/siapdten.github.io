@@ -161,7 +161,7 @@
     const rekan = h('select'), sumber = UI.pilih(B.sumber.map(s => ({ v: s.id, t: s.nama })), awal ? awal.sumber_dana_id : B.sumber[0].id), ket = h('input', { type: 'text', placeholder: 'Mis. hibah, dana komite', value: awal ? awal.ket_sumber : '' });
     const ketF = field('Keterangan sumber lain', ket, null, 'hidden'), lamp = h('input', { type: 'file', accept: '.pdf,image/*' });
     const alasanKor = h('textarea', { placeholder: 'Contoh: jumlah dan harga salah dihitung (kotak belum diubah ke pcs)' });
-    const baris = h('div'), totalEl = h('b', { text: rp(0) }), pesan = h('div', { class: 'err', role: 'alert' }), subDaftar = h('p', { class: 's' });
+    const baris = h('div'), totalEl = h('b', { text: 'Rp 0' }), pesan = h('div', { class: 'err', role: 'alert' }), subDaftar = h('p', { class: 's' });
     const siplah = UI.uang({ label: 'Total nilai di SIPLah', onchange: () => cekTotal() }), infoTotal = h('div', { class: 'sm', style: 'margin-top:4px' });
     const setSub = () => { subDaftar.textContent = st.jenis === 'barang' ? 'Pilih dari master barang. Barang baru? Tambahkan dulu di Master data.' : 'Setiap unit mendapat kode aset otomatis. Nomor seri dan kondisi per unit boleh diisi sekarang atau nanti.'; };
     setSub();
@@ -226,15 +226,25 @@
         const hapus = h('button', { class: 'ib', type: 'button', 'aria-label': 'Hapus baris', onclick: () => { st.items.splice(n, 1); gambarBaris(); hitung(); } }, icon('x', 18));
         const fHarga = UI.fieldUang('Harga satuan (Rp)', it.hargaCtl, 'Contoh: 24000 atau 2041,67');
         const barisBawah = h('div', { class: 'row' }, h('span', { class: 'mut', text: 'Subtotal' }), it.sub, h('span', { class: 'sp' }), hapus);
-        if (st.jenis === 'barang') return h('div', { class: 'card', style: 'margin-bottom:10px;padding:14px' }, h('div', { class: 'grid3' }, field('Barang', UI.pilih(barangOpsi(), it.kode, { onchange: e => { it.kode = e.target.value; cekHarga(it); } })), field('Jumlah', jml), fHarga), it.warnEl, barisBawah);
+        if (st.jenis === 'barang') return h('div', { class: 'card itemcard' }, h('div', { class: 'grid3' }, field('Barang', UI.pilih(barangOpsi(), it.kode, { onchange: e => { it.kode = e.target.value; cekHarga(it); } })), field('Jumlah', jml), fHarga), it.warnEl, barisBawah);
         it.unitBox = h('div'); gambarUnit(it);
-        return h('div', { class: 'card', style: 'margin-bottom:10px;padding:14px' }, h('div', { class: 'grid3' }, field('Nama aset', h('input', { type: 'text', value: it.nama, placeholder: 'Mis. Laptop', oninput: e => { it.nama = e.target.value; } })), field('Merek/tipe', h('input', { type: 'text', value: it.merk, oninput: e => { it.merk = e.target.value; } })), field('Kategori', UI.pilih(katModal(), it.kategori_id, { onchange: e => { it.kategori_id = e.target.value; } }))),
+        return h('div', { class: 'card itemcard' }, h('div', { class: 'grid3' }, field('Nama aset', h('input', { type: 'text', value: it.nama, placeholder: 'Mis. Laptop', oninput: e => { it.nama = e.target.value; } })), field('Merek/tipe', h('input', { type: 'text', value: it.merk, oninput: e => { it.merk = e.target.value; } })), field('Kategori', UI.pilih(katModal(), it.kategori_id, { onchange: e => { it.kategori_id = e.target.value; } }))),
           h('div', { class: 'grid3' }, field('Jumlah unit', jml), fHarga, field('Lokasi penempatan', UI.pilih(lokOpsi(), it.lokasi_id, { onchange: e => { it.lokasi_id = e.target.value; } }))),
           h('details', { open: true, style: 'margin:4px 0 12px' }, h('summary', { class: 'b', style: 'cursor:pointer;margin-bottom:8px', text: 'Nomor seri dan kondisi per unit (opsional)' }), it.unitBox), barisBawah);
       }));
     }
-    const radio = (v, t) => h('label', { class: 'chip' + (st.jenis === v ? ' on' : ''), style: koreksi ? 'opacity:' + (st.jenis === v ? 1 : .45) + ';cursor:default' : 'cursor:pointer' }, h('input', { type: 'radio', name: 'jns', value: v, checked: st.jenis === v, disabled: koreksi, style: 'position:absolute;opacity:0', onchange: () => { st.jenis = v; setSub(); st.items = []; mount(jenisBox, radio('barang', 'Belanja Barang (habis pakai)'), radio('modal', 'Belanja Modal (aset awet)')); tambahBaris(); } }), t);
-    const jenisBox = h('div', { class: 'chips' }, radio('barang', 'Belanja Barang (habis pakai)'), radio('modal', 'Belanja Modal (aset awet)'));
+    const TILE = { barang: ['box', 'Belanja Barang', 'Habis pakai: masuk persediaan dan stok bertambah'], modal: ['bank', 'Belanja Modal', 'Awet bertahun-tahun: tercatat sebagai aset'] };
+    const tile = v => h('label', { class: 'tile' + (st.jenis === v ? ' on' : '') + (koreksi && st.jenis !== v ? ' off' : '') },
+      h('input', { type: 'radio', name: 'jns', value: v, checked: st.jenis === v, disabled: koreksi, class: 'sr', onchange: () => { st.jenis = v; setSub(); st.items = []; mount(jenisBox, tile('barang'), tile('modal')); tambahBaris(); } }),
+      h('span', { class: 'tile-ic' }, icon(TILE[v][0], 24)), h('span', null, h('b', { text: TILE[v][1] }), h('small', { text: TILE[v][2] })));
+    const jenisBox = h('div', { class: 'tiles', role: 'radiogroup', 'aria-label': 'Jenis belanja' }, tile('barang'), tile('modal'));
+    lamp.className = 'sr';
+    const namaBerkas = h('small', { class: 'drop-nm', text: koreksi && awal.lampiran_url ? 'Bukti yang sudah diunggah tetap dipakai bila tidak diganti' : 'PDF atau foto, maksimal sekitar 5 MB' });
+    const drop = h('label', { class: 'drop' }, lamp, h('span', { class: 'drop-ic' }, icon('upload', 24)), h('span', null, h('b', { text: 'Upload Bukti Penerimaan Barang' }), h('small', { text: 'Opsional · klik untuk memilih berkas' }), namaBerkas));
+    lamp.addEventListener('change', () => { const f = lamp.files[0]; namaBerkas.textContent = f ? f.name : 'PDF atau foto, maksimal sekitar 5 MB'; drop.classList.toggle('terisi', !!f); });
+    const docBox = (no, kls, judulD, ket, kids) => h('div', { class: 'doc ' + kls }, h('div', { class: 'doc-h' }, h('span', { class: 'doc-no', text: no }), h('div', null, h('b', { text: judulD }), ket ? h('small', { text: ket }) : null)), kids);
+    const secH = (ic, kls, t, sub) => h('div', { class: 'sec-h' }, h('span', { class: 'badge-ic ' + kls }, icon(ic, 22)), h('div', null, h('h3', { text: t }), sub));
+    const tambahRekanan = h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { const n = h('input', { type: 'text' }); UI.modal('Tambah rekanan', field('Nama penyedia/toko (sesuai SIPLah)', n), { aksi: tutup => [h('button', { class: 'btn ghost', onclick: tutup }, 'Batal'), UI.tombolAksi('Simpan', 'primary', async () => { const r = await Api.call('masterSimpan', { tabel: 'Master_Rekanan', baris: { nama: n.value } }); B.rekanan.push({ id: r.id, nama: n.value }); isiRekan(r.id); tutup(); App.segarkan(); toast('Rekanan ditambahkan.'); })] }); } }, icon('plus', 16), 'Tambah rekanan');
 
     let lolos = false;   // konfirmasi harga 0 / selisih total sudah dijawab "ya" pada percobaan ini
     async function simpan(abaikan) {
@@ -266,19 +276,20 @@
     }
     mount(root, h('div', { class: 'head' }, h('div', null, h('p', { class: 'mut sm' }, h('a', { href: '#/penerimaan', text: 'Penerimaan SIPLah' }), koreksi ? ' › Koreksi' : ' › Tambah'), h('h1', { text: koreksi ? 'Koreksi penerimaan ' + awal.id : 'Catat penerimaan dari SIPLah' }))),
       koreksi ? h('div', { class: 'banner wa' }, icon('alert'), h('span', { text: 'Penerimaan lama akan dibatalkan dan digantikan oleh isian di bawah ini. Stok mengikuti data baru. Jenis belanja tidak bisa diubah.' })) : null,
-      h('div', { class: 'card', style: 'margin-bottom:14px' }, h('h3', { text: 'Data pesanan SIPLah' }), h('p', { class: 's', text: 'Isi sekali per pesanan, sesuai dokumen di SIPLah: pesanan, BAST, dan invoice beserta tanggalnya.' }), jenisBox,
-        h('div', { class: 'grid2' }, field('Nomor pesanan SIPLah', noP), field('Tanggal pesanan', tglP)),
-        h('div', { class: 'grid2' }, field('Nomor BAST SIPLah', noB), field('Tanggal BAST', tglB, 'Tanggal ini menjadi tanggal barang diterima.')),
-        h('div', { class: 'grid2' }, field('Nomor invoice', noI, 'Opsional. Bila diisi, tanggal invoice juga harus diisi.'), field('Tanggal invoice', tglI)),
-        h('div', { class: 'grid3' }, field('Rekanan (penyedia)', rekan, null), field('Sumber dana', sumber), ketF),
-        h('div', { class: 'row', style: 'margin-bottom:14px' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { const n = h('input', { type: 'text' }); UI.modal('Tambah rekanan', field('Nama penyedia/toko (sesuai SIPLah)', n), { aksi: tutup => [h('button', { class: 'btn ghost', onclick: tutup }, 'Batal'), UI.tombolAksi('Simpan', 'primary', async () => { const r = await Api.call('masterSimpan', { tabel: 'Master_Rekanan', baris: { nama: n.value } }); B.rekanan.push({ id: r.id, nama: n.value }); isiRekan(r.id); tutup(); App.segarkan(); toast('Rekanan ditambahkan.'); })] }); } }, icon('plus', 16), 'Tambah rekanan')),
-        field('Upload Bukti Penerimaan Barang (opsional, PDF atau foto)', lamp, koreksi && awal.lampiran_url ? 'Kosongkan untuk tetap memakai bukti yang sudah diunggah.' : null)),
-      h('div', { class: 'card' }, h('h3', { text: 'Daftar barang' }), subDaftar, baris,
+      h('div', { class: 'card sec', style: 'margin-bottom:16px' }, secH('truck', '', 'Data pesanan SIPLah', h('p', { class: 's', style: 'margin:0', text: 'Isi sekali per pesanan, sesuai dokumen di SIPLah: pesanan, BAST, dan invoice beserta tanggalnya.' })), jenisBox,
+        h('div', { class: 'docs' },
+          docBox('1', 'p1', 'Pesanan', 'Dokumen pemesanan di SIPLah', [field('Nomor pesanan SIPLah', noP), field('Tanggal pesanan', tglP)]),
+          docBox('2', 'p2', 'BAST', 'Berita acara serah terima', [field('Nomor BAST SIPLah', noB), field('Tanggal BAST', tglB, 'Menjadi tanggal barang diterima.')]),
+          docBox('3', 'p3', 'Invoice', 'Opsional', [field('Nomor invoice', noI, 'Bila diisi, tanggal invoice wajib.'), field('Tanggal invoice', tglI)])),
+        h('div', { class: 'blok-dana' }, h('div', { class: 'blok-h' }, h('span', { class: 'badge-ic gold' }, icon('store', 22)), h('div', null, h('b', { text: 'Penyedia dan sumber dana' }), h('small', { text: 'Sesuai yang tertera di SIPLah' }))),
+          h('div', { class: 'grid3' }, field('Rekanan (penyedia)', rekan, null), field('Sumber dana', sumber), ketF), tambahRekanan),
+        h('div', { style: 'margin-top:16px' }, drop, koreksi && awal.lampiran_url ? null : null)),
+      h('div', { class: 'card sec' }, secH('box', 'gold', 'Daftar barang', subDaftar), baris,
         h('button', { class: 'btn ghost', type: 'button', onclick: () => tambahBaris() }, icon('plus', 18), 'Tambah baris'),
-        h('div', { class: 'row', style: 'margin-top:14px;border-top:1px solid var(--line);padding-top:12px;align-items:flex-start' },
-          h('div', { style: 'max-width:340px;flex:1;min-width:240px' }, UI.fieldUang('Total nilai di SIPLah (opsional, untuk memeriksa hitungan)', siplah, 'Salin total pesanan dari SIPLah. Aplikasi mencocokkannya dengan hasil hitungan di sini.'), infoTotal),
-          h('span', { class: 'sp' }), h('div', { style: 'text-align:right;padding-top:8px' }, h('span', { class: 'mut', text: 'Total ' }), totalEl))),
-      koreksi ? h('div', { class: 'card', style: 'margin-top:14px' }, field('Alasan koreksi (wajib)', alasanKor, 'Tercatat untuk audit bersama nomor penerimaan lama dan baru.')) : null,
+        h('div', { class: 'totbar' },
+          h('div', { style: 'max-width:380px;flex:1;min-width:240px' }, h('div', { class: 'row', style: 'gap:8px;margin-bottom:6px' }, h('span', { class: 'badge-ic blue sm' }, icon('calc', 18)), h('b', { text: 'Periksa dengan SIPLah' })), UI.fieldUang('Total nilai di SIPLah (opsional)', siplah, 'Salin total pesanan dari SIPLah. Aplikasi mencocokkannya dengan hitungan di sini.'), infoTotal),
+          h('span', { class: 'sp' }), h('div', { class: 'totbox' }, h('small', { text: 'TOTAL PENERIMAAN' }), totalEl))),
+      koreksi ? h('div', { class: 'card', style: 'margin-top:16px' }, field('Alasan koreksi (wajib)', alasanKor, 'Tercatat untuk audit bersama nomor penerimaan lama dan baru.')) : null,
       pesan, h('div', { class: 'row', style: 'margin-top:16px;justify-content:flex-end' }, h('a', { class: 'btn ghost', href: '#/penerimaan' }, 'Batal'), UI.tombolAksi(koreksi ? 'Simpan koreksi' : 'Simpan penerimaan', 'primary', () => simpan(false))));
     st.items = itemAwal(); gambarBaris();
     if (awal && awal.total_siplah !== '' && awal.total_siplah !== null && awal.total_siplah !== undefined) siplah.set(awal.total_siplah);
