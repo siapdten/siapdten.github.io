@@ -13,16 +13,16 @@
       const d = App.boot.dash, u = App.state.user; if (!d) return mount(wadah, UI.skeleton(4, 120));
       const maks = Math.max.apply(null, d.belanja_bulan), iMaks = d.belanja_bulan.indexOf(maks);
       const bar = h('div', { class: 'bars', role: 'img', 'aria-label': 'Grafik batang total belanja per bulan' }, d.belanja_bulan.map((v, i) => h('div', { class: 'bar' + (maks > 0 && i === iMaks ? ' top' : '') }, maks > 0 && i === iMaks ? h('em', { text: jt(v) }) : null, h('i', { style: 'height:' + (maks ? Math.max(1, v / maks * 100) : 1) + '%' }))));
-      const tot = d.belanja_sumber.reduce((t, x) => t + x.total, 0), warna = ['var(--pri)', 'var(--gold)', '#8fa39a', '#5aa6d6'];
+      const tot = d.belanja_sumber.reduce((t, x) => t + x.total, 0), warna = ['var(--pri)', 'var(--gold)', '#12a672', '#f2603a'];
       let off = 25; const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 42 42'); svg.setAttribute('width', 150); svg.setAttribute('height', 150); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Diagram belanja per sumber dana');
       const bg = document.createElementNS(NS, 'circle'); [['cx', 21], ['cy', 21], ['r', 15.9], ['fill', 'none'], ['stroke', 'var(--line)'], ['stroke-width', 6]].forEach(a => bg.setAttribute(a[0], a[1])); svg.appendChild(bg);
       d.belanja_sumber.forEach((s, i) => { const p = tot ? s.total / tot * 100 : 0; if (!p) return; const c = document.createElementNS(NS, 'circle'); [['cx', 21], ['cy', 21], ['r', 15.9], ['fill', 'none'], ['stroke', warna[i % 4]], ['stroke-width', 6], ['stroke-dasharray', p + ' ' + (100 - p)], ['stroke-dashoffset', off]].forEach(a => c.setAttribute(a[0], a[1])); svg.appendChild(c); off -= p; });
       mount(wadah,
         h('div', { class: 'stats' },
-          h('div', { class: 'card stat' }, h('small', { text: 'Nilai persediaan' }), h('b', { text: rp(d.nilai_persediaan) })),
-          h('div', { class: 'card stat g' }, h('small', { text: 'Nilai aset modal' }), h('b', { text: rp(d.nilai_aset) }), h('small', { text: d.jumlah_aset + ' unit aset terdaftar' })),
-          h('div', { class: 'card stat w' }, h('small', { text: 'Barang stok menipis' }), h('b', { text: d.menipis_jumlah + ' item' }), h('small', { text: d.menipis_jumlah ? 'Perlu pengadaan segera' : 'Semua stok aman' })),
-          h('div', { class: 'card stat o' }, h('small', { text: 'Permohonan menunggu' }), h('b', { text: d.menunggu_jumlah }), h('small', { text: 'Menunggu verifikasi barang' }))),
+          h('div', { class: 'card stat c-blue' }, h('div', null, h('small', { text: 'Nilai persediaan' }), h('b', { text: rp(d.nilai_persediaan) }), h('small', { text: 'Barang habis pakai tersedia' })), h('span', { class: 'si' }, icon('box', 30))),
+          h('div', { class: 'card stat c-gold' }, h('div', null, h('small', { text: 'Nilai aset modal' }), h('b', { text: rp(d.nilai_aset) }), h('small', { text: d.jumlah_aset + ' unit aset terdaftar' })), h('span', { class: 'si' }, icon('monitor', 30))),
+          h('div', { class: 'card stat c-orange' }, h('div', null, h('small', { text: 'Barang stok menipis' }), h('b', { text: d.menipis_jumlah + ' item' }), h('small', { text: d.menipis_jumlah ? 'Perlu pengadaan segera' : 'Semua stok aman' })), h('span', { class: 'si' }, icon('alert', 30))),
+          h('div', { class: 'card stat c-green' }, h('div', null, h('small', { text: 'Permohonan menunggu' }), h('b', { text: d.menunggu_jumlah }), h('small', { text: 'Menunggu verifikasi barang' })), h('span', { class: 'si' }, icon('clip', 30)))),
         h('div', { class: 'two' },
           h('div', { class: 'card' }, h('h3', { text: 'Total belanja per bulan' }), h('p', { class: 's', text: 'Realisasi belanja persediaan dan aset tahun ' + d.tahun }), bar, h('div', { class: 'axis' }, UI.BLN.map(m => h('span', { text: m })))),
           h('div', { class: 'card' }, h('h3', { text: 'Belanja per sumber dana' }), h('p', { class: 's', text: 'Tahun ' + d.tahun }),

@@ -18,8 +18,11 @@
     search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M21 21l-4.5-4.5',
     plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', print: 'M7 8V3h10v5M6 17H4v-7h16v7h-2M7 14h10v7H7z',
     down: 'M12 4v11M7 11l5 5 5-5M5 20h14', chev: 'M6 9l6 6 6-6', alert: 'M12 3 2 20h20zM12 10v4M12 17v.01',
+    user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.6-7 8-7s8 3 8 7', lock: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3M12 15v3', eyeoff: 'M3 3l18 18M10.6 6.2A9.6 9.6 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 7.6C3.9 9.4 2 12 2 12s4 7 10 7a9 9 0 0 0 4-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4', arrow: 'M5 12h14M13 6l6 6-6 6', monitor: 'M3 4h18v12H3zM8 20h8M12 16v4', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
+    checklist: 'M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17', chart: 'M5 20V10M12 20V4M19 20v-7',
     receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', store: 'M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6', upload: 'M12 16V4M7 9l5-5 5 5M5 20h14', wallet: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12M16 13.5h2', calc: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
-    out: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11', menu: 'M4 6h16M4 12h16M4 18h16', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-.01', key: 'M14 10a4 4 0 1 0-3 3.9L12 15h2v2h2v2h3v-3l-5.5-5.5'
+    out: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11', menu: 'M4 6h16M4 12h16M4 18h16', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', key: 'M14 10a4 4 0 1 0-3 3.9L12 15h2v2h2v2h3v-3l-5.5-5.5'
   };
   function icon(n, sz) {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

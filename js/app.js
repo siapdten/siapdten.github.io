@@ -36,15 +36,15 @@
 
   /* ---------- Login ---------- */
   function tampilLogin() {
-    const root = $('#root'), card = h('div', { class: 'auth-card' });
-    function gambar() {
-      mount(card, h('img', { src: info.logo, alt: 'Logo sekolah' }), h('h1', { text: "SIAP D'Ten" }), h('p', { class: 'tagline', text: 'Sistem Inventaris Aset dan Persediaan' }), h('p', { class: 'sub', text: info.nama }), form, h('p', { class: 'powered', text: 'Powered by: raja emi © 2026' }));
-    }
+    const root = $('#root');
+    const logo = h('img', { class: 'hero-logo', alt: 'Logo sekolah', src: info.logo }), namaSek = h('p', { class: 'sch', text: info.nama });
     const err = h('div', { class: 'banner bad', role: 'alert', hidden: true });
-    const nip = h('input', { type: 'text', inputmode: 'text', autocomplete: 'username', placeholder: 'Masukkan NIP Anda', autocapitalize: 'off' });
-    const pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'current-password', maxlength: 6, placeholder: '4 angka (guru) atau 6 angka (pengelola)' });
+    const nip = h('input', { type: 'text', id: 'f-nip', autocomplete: 'username', placeholder: 'Masukkan NIP Anda', autocapitalize: 'off', spellcheck: 'false' });
+    const pin = h('input', { type: 'password', id: 'f-pin', inputmode: 'numeric', autocomplete: 'current-password', maxlength: 6, placeholder: 'Masukkan PIN Anda' });
+    const mata = h('button', { type: 'button', class: 'lf-eye', 'aria-label': 'Tampilkan PIN', 'aria-pressed': 'false', onclick: () => { const t = pin.type === 'password'; pin.type = t ? 'text' : 'password'; mata.setAttribute('aria-pressed', String(t)); mata.setAttribute('aria-label', t ? 'Sembunyikan PIN' : 'Tampilkan PIN'); mount(mata, icon(t ? 'eyeoff' : 'eye', 20)); } }, icon('eye', 20));
     const ingat = h('input', { type: 'checkbox' });
-    const btn = h('button', { class: 'btn primary blok', type: 'submit' }, 'Masuk');
+    const btn = h('button', { class: 'btn masuk', type: 'submit' }, 'Masuk', h('span', { class: 'pan' }, icon('arrow', 22)));
+    const lupa = () => modal('Lupa PIN?', h('div', null, h('p', { text: 'PIN tidak bisa diatur ulang sendiri demi keamanan akun.' }), h('p', { text: 'Hubungi Pengurus Barang sekolah. Beliau akan membuatkan PIN awal yang baru, lalu Anda diminta menggantinya saat masuk.' })), { aksi: tutup => [h('button', { class: 'btn primary', onclick: tutup }, 'Mengerti')] });
     const form = h('form', { onsubmit: async e => {
       e.preventDefault(); err.hidden = true;
       if (!nip.value.trim() || !pin.value.trim()) { err.textContent = 'Isi NIP dan PIN.'; err.hidden = false; return; }
@@ -56,10 +56,23 @@
         d.wajibGanti ? tampilGantiPin(pin.value.trim()) : masukApp();
       } catch (ex) { err.textContent = ex.message; err.hidden = false; pin.value = ''; pin.focus(); }
       finally { btn.disabled = false; btn.classList.remove('load'); }
-    } }, err, UI.field('NIP', nip), UI.field('PIN', pin), h('label', { class: 'chk', style: 'margin:0 0 16px' }, ingat, 'Ingat saya di perangkat ini'), btn,
-      h('p', { class: 'sm mut', style: 'margin:14px 0 0', text: 'Lupa PIN? Hubungi Pengurus Barang.' }));
-    gambar(); mount(root, h('main', { class: 'auth' }, card));
-    muatInfo(gambar); nip.focus();
+    } },
+      err,
+      h('div', { class: 'lf' }, h('label', { for: 'f-nip', text: 'NIP' }), h('div', { class: 'lf-row' }, h('span', { class: 'lf-ic' }, icon('user', 24)), h('div', { class: 'lf-in' }, nip))),
+      h('div', { class: 'lf' }, h('label', { for: 'f-pin', text: 'PIN' }), h('div', { class: 'lf-row' }, h('span', { class: 'lf-ic y' }, icon('lock', 24)), h('div', { class: 'lf-in' }, pin, mata))),
+      h('div', { class: 'lf-opt' }, h('label', { class: 'chk' }, ingat, 'Ingat saya di perangkat ini'), h('button', { type: 'button', onclick: lupa }, 'Lupa PIN?')),
+      btn);
+    const fitur = [['checklist', 'Aset Terdata'], ['box', 'Persediaan Rapi'], ['chart', 'Tertib & Terpantau']];
+    mount(root, h('main', { class: 'login' },
+      h('section', { class: 'hero', 'aria-label': 'SIAP D\'Ten' }, h('img', { class: 'hero-scene', src: 'assets/login-scene.svg', alt: '' }),
+        h('div', { class: 'hero-top' }, logo, h('h1', null, h('span', { class: 'y', text: 'SIAP' }), " D'Ten"), h('div', { class: 'arc' }), h('p', { class: 'tag', text: 'Sistem Inventaris Aset dan Persediaan' }), namaSek),
+        h('div', { class: 'pills' }, fitur.map(f => h('span', { class: 'pill-fitur' }, icon(f[0], 22), f[1])))),
+      h('section', { class: 'login-form' }, h('div', { class: 'login-box' },
+        h('p', { class: 'hello', text: 'Selamat Datang' }), h('h2', { text: 'Masuk ke Akun Anda' }), h('p', { class: 'lead', text: 'Silakan masuk dengan NIP dan PIN Anda untuk melanjutkan.' }),
+        form, h('p', { class: 'login-help' }, h('b', { text: 'Lupa PIN?' }), ' Hubungi Pengurus Barang.'),
+        h('div', { class: 'login-foot' }, h('div', { class: 'sep' }, icon('shield', 22)), h('div', { text: '© 2026 SD Negeri 010 Bintan Timur. All Rights Reserved' }), h('div', { text: 'Powered by: raja emi © 2026' }))))));
+    muatInfo(() => { logo.src = info.logo; namaSek.textContent = info.nama; });
+    nip.focus();
     if (!Api.configured()) { err.textContent = 'Alamat server belum diisi. Isi GAS_URL di js/config.js.'; err.hidden = false; }
   }
 
